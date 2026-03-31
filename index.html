@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentinel - Smart Bin Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #0f1514;
+      --bg-secondary: #1a2423;
+      --bg-card: #1e2e2c;
+      --bg-card-hover: #243835;
+      --bg-input: #162221;
+      --accent: #36d3d6;
+      --accent-dim: rgba(54, 211, 214, 0.15);
+      --accent-glow: rgba(54, 211, 214, 0.3);
+      --accent-secondary: #2ecc71;
+      --warning: #f39c12;
+      --danger: #e74c3c;
+      --text-primary: #e8eded;
+      --text-secondary: #8fa3a0;
+      --text-muted: #5a706d;
+      --border: #2a3b39;
+      --border-light: #344a47;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.3);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { font-size: 15px; scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Navbar ─────────────────────────────── */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 21, 20, 0.85);
+      backdrop-filter: blur(20px) saturate(1.4);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+    }
+
+    .navbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--text-primary);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, var(--accent), #2ecc71);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.87rem;
+      font-weight: 500;
+      padding: 6px 16px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ── Buttons ────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--text-muted); }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), #2bb8ba);
+      color: #0a1a19;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-accent:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+
+    .btn-danger { border-color: var(--danger); color: var(--danger); }
+    .btn-danger:hover { background: rgba(231, 76, 60, 0.15); }
+
+    .btn-success { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+    .btn-success:hover { background: rgba(46, 204, 113, 0.15); }
+
+    .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ── Hero / Banner ─────────────────────── */
+    .hero {
+      position: relative;
+      padding: 4rem 2rem 3rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 600px 400px at 50% 0%, var(--accent-dim), transparent),
+        radial-gradient(ellipse 400px 300px at 80% 100%, rgba(46,204,113,0.08), transparent);
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, var(--text-primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+      max-width: 540px;
+      margin: 0 auto 2rem;
+    }
+
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* ── Stats Row ──────────────────────────── */
+    .stats-row {
+      max-width: 1400px;
+      margin: -1.5rem auto 2rem;
+      padding: 0 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      transition: var(--transition);
+    }
+
+    .stat-card:hover { border-color: var(--border-light); transform: translateY(-2px); box-shadow: var(--shadow); }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.success { color: var(--accent-secondary); }
+    .stat-value.warning { color: var(--warning); }
+    .stat-value.danger { color: var(--danger); }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* ── Sections ───────────────────────────── */
+    .section {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ── Table ──────────────────────────────── */
+    .table-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead { background: var(--bg-secondary); }
+
+    th {
+      padding: 14px 20px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr { transition: var(--transition); }
+    tbody tr:hover { background: var(--bg-card-hover); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .fill-bar-cell { min-width: 200px; }
+
+    .fill-bar-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fill-bar {
+      flex: 1;
+      height: 8px;
+      background: var(--bg-input);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .fill-bar-inner {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1), background 0.4s;
+    }
+
+    .fill-bar-inner.low { background: var(--accent-secondary); }
+    .fill-bar-inner.medium { background: var(--accent); }
+    .fill-bar-inner.high { background: var(--warning); }
+    .fill-bar-inner.critical { background: var(--danger); }
+
+    .fill-text { font-weight: 600; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-badge.ok { background: rgba(46,204,113,0.15); color: #2ecc71; }
+    .status-badge.ok::before { background: #2ecc71; }
+    .status-badge.warning { background: rgba(243,156,18,0.15); color: #f39c12; }
+    .status-badge.warning::before { background: #f39c12; }
+    .status-badge.critical { background: rgba(231,76,60,0.15); color: #e74c3c; }
+    .status-badge.critical::before { background: #e74c3c; }
+
+    /* ── AI Panel ──────────────────────────── */
+    .ai-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+
+    .ai-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .ai-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .ai-panel-header h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .ai-panel-header p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .ai-result {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      min-height: 80px;
+      line-height: 1.7;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+    }
+
+    .ai-result.loading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border-light);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Serial Console ────────────────────── */
+    .serial-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+
+    .serial-console {
+      background: #0a0f0e;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      height: 160px;
+      overflow-y: auto;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.8;
+      color: var(--accent);
+      margin-top: 1rem;
+    }
+
+    .serial-console .log-entry { color: var(--text-muted); }
+    .serial-console .log-entry.data { color: var(--accent); }
+    .serial-console .log-entry.error { color: var(--danger); }
+    .serial-console .log-entry.success { color: var(--accent-secondary); }
+
+    .serial-config {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .serial-config label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .serial-config select, .serial-config input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .serial-config select:focus, .serial-config input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ── Connection Indicator ──────────────── */
+    .connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: var(--transition);
+    }
+
+    .connection-dot.connected {
+      background: var(--accent-secondary);
+      box-shadow: 0 0 8px rgba(46,204,113,0.5);
+    }
+
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* ── Add Bin Modal ─────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      width: 90%;
+      max-width: 480px;
+      transform: translateY(20px) scale(0.97);
+      transition: var(--transition);
+    }
+
+    .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+    .modal h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+    .form-group { margin-bottom: 1.2rem; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      transition: var(--transition);
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.5rem; }
+
+    /* ── Footer ─────────────────────────────── */
+    .footer {
+      max-width: 1400px;
+      margin: 3rem auto 0;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    /* ── Pulse animation for live indicator ── */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-secondary);
+      animation: pulse 2s infinite;
+      margin-right: 6px;
+    }
+
+    .frozen .live-dot { background: var(--warning); animation: none; }
+
+    /* ── Responsive ─────────────────────────── */
+    @media (max-width: 768px) {
+      .navbar-inner { height: 56px; }
+      .nav-links { display: none; }
+      .hero { padding: 2.5rem 1.5rem 2rem; }
+      .hero h1 { font-size: 1.8rem; }
+      .stats-row { padding: 0 1rem; margin-top: -1rem; grid-template-columns: 1fr 1fr; }
+      .section { padding: 1.5rem 1rem; }
+      .stat-value { font-size: 1.5rem; }
+      th, td { padding: 10px 14px; }
+      .ai-panel, .serial-panel { padding: 1.5rem; }
+    }
+
+    @media (max-width: 480px) {
+      .stats-row { grid-template-columns: 1fr; }
+      .hero-actions { flex-direction: column; align-items: center; }
+    }
+
+    /* ── Toasts ─────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.3s ease-out;
+      max-width: 340px;
+    }
+
+    .toast.success { border-left: 3px solid var(--accent-secondary); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.info { border-left: 3px solid var(--accent); }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="#" class="logo">
+        <div class="logo-icon">&#9678;</div>
+        Sentinel
+      </a>
+      <ul class="nav-links">
+        <li><a href="#dashboard" class="active">Dashboard</a></li>
+        <li><a href="#serial-section">Serial Monitor</a></li>
+        <li><a href="#ai-section">AI Analysis</a></li>
+      </ul>
+      <div class="nav-actions">
+        <div class="connection-status">
+          <div class="connection-dot" id="connDot"></div>
+          <span id="connLabel">Disconnected</span>
+        </div>
+        <button class="btn" id="freezeBtn" onclick="toggleFreeze()">
+          <span id="freezeIcon">&#9724;</span>
+          <span id="freezeLabel">Freeze</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>Smart Bin Monitoring</h1>
+    <p>Real-time waste level monitoring powered by Arduino sensors and AI-driven analysis.</p>
+    <div class="hero-actions">
+      <button class="btn btn-accent" id="connectBtn" onclick="connectSerial()">
+        &#9889; Connect Arduino
+      </button>
+      <button class="btn" onclick="openAddBinModal()">+ Add Bin</button>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats-row" id="dashboard">
+    <div class="stat-card">
+      <div class="stat-label">Total Bins</div>
+      <div class="stat-value accent" id="statTotalBins">0</div>
+      <div class="stat-sub">Monitored devices</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Average Fill Level</div>
+      <div class="stat-value" id="statAvgFill">0%</div>
+      <div class="stat-sub">Across all bins</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bins Critical</div>
+      <div class="stat-value danger" id="statCritical">0</div>
+      <div class="stat-sub">Above 90% capacity</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Updated</div>
+      <div class="stat-value" id="statLastUpdate" style="font-size:1.1rem">--</div>
+      <div class="stat-sub" id="dataStatus"><span class="live-dot"></span>Live data</div>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">Bin Status Overview</h2>
+      <div class="section-actions">
+        <button class="btn btn-sm" onclick="exportCSV()">&#128190; Export CSV</button>
+        <button class="btn btn-sm btn-danger" onclick="clearAllData()">&#128465; Clear All</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <div class="table-scroll">
+        <table id="binTable">
+          <thead>
+            <tr>
+              <th>Bin ID</th>
+              <th>Bin Name</th>
+              <th>Location</th>
+              <th class="fill-bar-cell">Fill Level</th>
+              <th>Status</th>
+              <th>Last Cleared</th>
+              <th>Last Full</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="binTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Serial Monitor -->
+  <section class="section" id="serial-section">
+    <div class="serial-panel">
+      <div class="section-header" style="margin-bottom:0.5rem">
+        <h2 class="section-title">&#128268; Serial Monitor</h2>
+        <div class="section-actions">
+          <button class="btn btn-sm" onclick="clearConsole()">Clear</button>
+        </div>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        Connect your Arduino via USB. Expected serial format: <code style="color:var(--accent);">BIN_ID:FILL_LEVEL</code> (e.g., <code style="color:var(--accent);">bin_1:72</code>)
+      </p>
+      <div class="serial-config">
+        <label>Baud Rate</label>
+        <select id="baudRate">
+          <option value="9600" selected>9600</option>
+          <option value="115200">115200</option>
+          <option value="57600">57600</option>
+          <option value="38400">38400</option>
+          <option value="19200">19200</option>
+        </select>
+      </div>
+      <div class="serial-console" id="serialConsole">
+        <div class="log-entry">Waiting for connection...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI Analysis -->
+  <section class="section" id="ai-section">
+    <div class="ai-panel">
+      <div class="ai-panel-header">
+        <div class="ai-icon">&#10024;</div>
+        <div>
+          <h3>AI Analysis</h3>
+          <p>Powered by Gemini &mdash; Get intelligent insights from your bin data</p>
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="analyzeData()" id="analyzeBtn" style="margin-bottom:1rem;">
+        &#9889; Analyze Data with AI
+      </button>
+      <div class="ai-result" id="aiResult">
+        Click "Analyze Data with AI" to get intelligent insights about your bin collection data.
+      </div>
+    </div>
+  </section>
+
+  <!-- Add Bin Modal -->
+  <div class="modal-overlay" id="addBinModal">
+    <div class="modal">
+      <h3>Add New Bin</h3>
+      <div class="form-group">
+        <label>Bin ID</label>
+        <input type="text" id="newBinId" placeholder="e.g., bin_3">
+      </div>
+      <div class="form-group">
+        <label>Bin Name</label>
+        <input type="text" id="newBinName" placeholder="e.g., Main Lobby Bin">
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="newBinLocation" placeholder="e.g., Building A, Floor 1">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeAddBinModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="addBin()">Add Bin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    &copy; 2026 Sentinel &mdash; Smart Bin Monitoring System
+  </footer>
+
+  <script>
+    // ── State ──────────────────────────────────────────
+    let bins = [];
+    let port = null;
+    let reader = null;
+    let isFrozen = false;
+    let isConnected = false;
+    let readLoopActive = false;
+
+    const STORAGE_KEY = 'sentinel_bins';
+
+    // ── Init ───────────────────────────────────────────
+    function init() {
+      loadBins();
+      if (bins.length === 0) {
+        bins = [
+          { id: 'bin_1', name: 'Front Gate Bin', location: 'Main Entrance', fillLevel: 0, lastCleared: '--', lastFull: '--' },
+          { id: 'bin_2', name: 'Cafeteria Bin', location: 'Building B, Ground Floor', fillLevel: 0, lastCleared: '--', lastFull: '--' },
+        ];
+        saveBins();
+      }
+      renderTable();
+      updateStats();
+    }
+
+    function saveBins() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bins));
+    }
+
+    function loadBins() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) bins = JSON.parse(data);
+    }
+
+    // ── Rendering ──────────────────────────────────────
+    function renderTable() {
+      const tbody = document.getElementById('binTableBody');
+      tbody.innerHTML = bins.map(bin => {
+        const level = bin.fillLevel;
+        const cls = level >= 90 ? 'critical' : level >= 70 ? 'high' : level >= 40 ? 'medium' : 'low';
+        const statusCls = level >= 90 ? 'critical' : level >= 70 ? 'warning' : 'ok';
+        const statusLabel = level >= 90 ? 'Critical' : level >= 70 ? 'Warning' : 'Normal';
+        return `<tr>
+          <td style="font-weight:600;color:var(--accent)">${esc(bin.id)}</td>
+          <td>${esc(bin.name)}</td>
+          <td style="color:var(--text-secondary)">${esc(bin.location)}</td>
+          <td class="fill-bar-cell">
+            <div class="fill-bar-wrapper">
+              <div class="fill-bar"><div class="fill-bar-inner ${cls}" style="width:${level}%"></div></div>
+              <span class="fill-text">${level}%</span>
+            </div>
+          </td>
+          <td><span class="status-badge ${statusCls}">${statusLabel}</span></td>
+          <td style="color:var(--text-secondary);font-size:0.82rem">${esc(bin.lastCleared)}</td>
+          <td style="color:var(--text-secondary);font-size:0.82rem">${esc(bin.lastFull)}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="removeBin('${esc(bin.id)}')">Remove</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateStats() {
+      document.getElementById('statTotalBins').textContent = bins.length;
+
+      const avg = bins.length > 0
+        ? Math.round(bins.reduce((s, b) => s + b.fillLevel, 0) / bins.length)
+        : 0;
+      const avgEl = document.getElementById('statAvgFill');
+      avgEl.textContent = avg + '%';
+      avgEl.className = 'stat-value ' + (avg >= 90 ? 'danger' : avg >= 70 ? 'warning' : avg >= 40 ? 'accent' : 'success');
+
+      const critical = bins.filter(b => b.fillLevel >= 90).length;
+      document.getElementById('statCritical').textContent = critical;
+    }
+
+    function updateTimestamp() {
+      document.getElementById('statLastUpdate').textContent = new Date().toLocaleTimeString();
+    }
+
+    function esc(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // ── Bin CRUD ───────────────────────────────────────
+    function openAddBinModal() { document.getElementById('addBinModal').classList.add('open'); }
+    function closeAddBinModal() { document.getElementById('addBinModal').classList.remove('open'); }
+
+    function addBin() {
+      const id = document.getElementById('newBinId').value.trim();
+      const name = document.getElementById('newBinName').value.trim();
+      const loc = document.getElementById('newBinLocation').value.trim();
+      if (!id || !name || !loc) { showToast('Please fill in all fields', 'error'); return; }
+      if (bins.find(b => b.id === id)) { showToast('Bin ID already exists', 'error'); return; }
+      bins.push({ id, name, location: loc, fillLevel: 0, lastCleared: '--', lastFull: '--' });
+      saveBins(); renderTable(); updateStats();
+      closeAddBinModal();
+      document.getElementById('newBinId').value = '';
+      document.getElementById('newBinName').value = '';
+      document.getElementById('newBinLocation').value = '';
+      showToast(`Bin "${name}" added successfully`, 'success');
+    }
+
+    function removeBin(id) {
+      bins = bins.filter(b => b.id !== id);
+      saveBins(); renderTable(); updateStats();
+      showToast('Bin removed', 'info');
+    }
+
+    function clearAllData() {
+      if (!confirm('Clear all bin data? This cannot be undone.')) return;
+      bins = [];
+      saveBins(); renderTable(); updateStats();
+      showToast('All data cleared', 'info');
+    }
+
+    // ── Freeze Toggle ──────────────────────────────────
+    function toggleFreeze() {
+      isFrozen = !isFrozen;
+      document.getElementById('freezeLabel').textContent = isFrozen ? 'Unfreeze' : 'Freeze';
+      document.getElementById('freezeIcon').textContent = isFrozen ? '&#9654;' : '&#9724;';
+      document.getElementById('dataStatus').className = isFrozen ? 'stat-sub frozen' : 'stat-sub';
+      document.getElementById('dataStatus').innerHTML = isFrozen
+        ? '<span class="live-dot"></span>Frozen'
+        : '<span class="live-dot"></span>Live data';
+      showToast(isFrozen ? 'Data updates frozen' : 'Live updates resumed', 'info');
+    }
+
+    // ── Web Serial API ─────────────────────────────────
+    async function connectSerial() {
+      if (!('serial' in navigator)) {
+        showToast('Web Serial API not supported. Use Chrome or Edge.', 'error');
+        return;
+      }
+
+      try {
+        if (isConnected && port) {
+          await disconnectSerial();
+          return;
+        }
+
+        port = await navigator.serial.requestPort();
+        const baudRate = parseInt(document.getElementById('baudRate').value);
+        await port.open({ baudRate });
+
+        isConnected = true;
+        document.getElementById('connDot').classList.add('connected');
+        document.getElementById('connLabel').textContent = 'Connected';
+        document.getElementById('connectBtn').innerHTML = '&#9940; Disconnect';
+        logToConsole('Connected to Arduino', 'success');
+        showToast('Arduino connected!', 'success');
+
+        readSerialData();
+      } catch (err) {
+        logToConsole('Connection failed: ' + err.message, 'error');
+        showToast('Failed to connect: ' + err.message, 'error');
+      }
+    }
+
+    async function disconnectSerial() {
+      try {
+        readLoopActive = false;
+        if (reader) { await reader.cancel(); reader.releaseLock(); reader = null; }
+        if (port) { await port.close(); port = null; }
+      } catch (e) { /* ignore */ }
+      isConnected = false;
+      document.getElementById('connDot').classList.remove('connected');
+      document.getElementById('connLabel').textContent = 'Disconnected';
+      document.getElementById('connectBtn').innerHTML = '&#9889; Connect Arduino';
+      logToConsole('Disconnected', 'error');
+      showToast('Arduino disconnected', 'info');
+    }
+
+    async function readSerialData() {
+      if (!port || !port.readable) return;
+      const decoder = new TextDecoderStream();
+      const readableStreamClosed = port.readable.pipeTo(decoder.writable);
+      reader = decoder.readable.getReader();
+      readLoopActive = true;
+      let buffer = '';
+
+      try {
+        while (readLoopActive) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+
+          let lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            logToConsole(trimmed, 'data');
+            if (!isFrozen) processSerialLine(trimmed);
+          }
+        }
+      } catch (err) {
+        if (readLoopActive) {
+          logToConsole('Read error: ' + err.message, 'error');
+        }
+      } finally {
+        reader.releaseLock();
+        reader = null;
+      }
+    }
+
+    function processSerialLine(line) {
+      // Expected format: BIN_ID:FILL_LEVEL  (e.g., bin_1:72)
+      const parts = line.split(':');
+      if (parts.length < 2) return;
+
+      const binId = parts[0].trim();
+      const fillLevel = parseInt(parts[1].trim());
+      if (isNaN(fillLevel)) return;
+
+      const clamped = Math.max(0, Math.min(100, fillLevel));
+      const bin = bins.find(b => b.id === binId);
+      if (!bin) return;
+
+      const now = new Date().toLocaleString();
+      const prevLevel = bin.fillLevel;
+      bin.fillLevel = clamped;
+
+      if (clamped >= 90 && prevLevel < 90) bin.lastFull = now;
+      if (clamped <= 25 && prevLevel > 25) bin.lastCleared = now;
+
+      saveBins();
+      renderTable();
+      updateStats();
+      updateTimestamp();
+    }
+
+    // ── Console Logging ────────────────────────────────
+    function logToConsole(msg, type = '') {
+      const el = document.getElementById('serialConsole');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      const ts = new Date().toLocaleTimeString();
+      entry.textContent = `[${ts}] ${msg}`;
+      el.appendChild(entry);
+      el.scrollTop = el.scrollHeight;
+      if (el.children.length > 200) el.removeChild(el.firstChild);
+    }
+
+    function clearConsole() {
+      document.getElementById('serialConsole').innerHTML = '<div class="log-entry">Console cleared.</div>';
+    }
+
+    // ── AI Analysis (Gemini) ───────────────────────────
+    async function analyzeData() {
+      if (bins.length === 0) { showToast('No bin data to analyze', 'error'); return; }
+
+      const resultDiv = document.getElementById('aiResult');
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      resultDiv.innerHTML = '<div class="spinner"></div> Analyzing data with Gemini AI...';
+      resultDiv.className = 'ai-result loading';
+
+      const tableData = bins.map(b => ({
+        binId: b.id, binName: b.name, binLocation: b.location,
+        fillLevel: b.fillLevel + '%', lastCleared: b.lastCleared, lastFull: b.lastFull
+      }));
+
+      const prompt = `Analyze this garbage bin collection data and provide concise, actionable insights:
+${JSON.stringify(tableData, null, 2)}
+
+Answer these questions briefly (2-3 sentences each):
+1. Which bins are most critically full and need immediate attention?
+2. Are there any bins that are rarely used or consistently low?
+3. What improvements would you suggest for the collection schedule?
+4. Overall system health assessment.
+
+Format your response with clear headings and use plain text.`;
+
+      try {
+        const apiKey = 'AIzaSyCQwNDUE-F6TqtuA4f5W5k7Wls3Rht30DI';
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        resultDiv.textContent = text || 'No analysis returned.';
+        resultDiv.className = 'ai-result';
+      } catch (err) {
+        resultDiv.textContent = 'Error: ' + err.message;
+        resultDiv.className = 'ai-result';
+        showToast('AI analysis failed', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ── CSV Export ──────────────────────────────────────
+    function exportCSV() {
+      if (bins.length === 0) { showToast('No data to export', 'error'); return; }
+      const headers = 'Bin ID,Bin Name,Location,Fill Level (%),Last Cleared,Last Full\n';
+      const rows = bins.map(b =>
+        `"${b.id}","${b.name}","${b.location}",${b.fillLevel},"${b.lastCleared}","${b.lastFull}"`
+      ).join('\n');
+      const blob = new Blob([headers + rows], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sentinel_export_${Date.now()}.csv`;
+      a.click();
+      showToast('CSV exported!', 'success');
+    }
+
+    // ── Toasts ─────────────────────────────────────────
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = '0.3s'; }, 2800);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    // ── Manual data input (for testing without Arduino) ──
+    function simulateData() {
+      bins.forEach(bin => {
+        bin.fillLevel = Math.floor(Math.random() * 100);
+        const now = new Date().toLocaleString();
+        if (bin.fillLevel >= 90) bin.lastFull = now;
+        if (bin.fillLevel <= 25) bin.lastCleared = now;
+      });
+      saveBins(); renderTable(); updateStats(); updateTimestamp();
+      showToast('Simulated random data', 'info');
+    }
+
+    // ── Init on load ───────────────────────────────────
+    init();
+  </script>
+</body>
+</html>
